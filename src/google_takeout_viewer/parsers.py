@@ -79,7 +79,7 @@ def parse_youtube_comments(path):
         # NOTE: I am just ignoring mentions in comments. If needed they could be added back in the future
         #       the commnets that have mentions have two entries instead of one
 
-        if isinstance(comment, ValueError):
+        if isinstance(comment, Exception):
             continue
 
         comment: CSVYoutubeComment
@@ -119,7 +119,7 @@ def parse_youtube_history(path):
     id = 0
 
     for i, entry in enumerate(cached):  # type: ignore
-        if isinstance(entry, ValueError):
+        if isinstance(entry, Exception):
             continue
             
         entry: Activity
@@ -164,7 +164,7 @@ def parse_keep(path):
     keep_data = []
     id = 0
     for i, entry in enumerate(results):  # type: ignore
-        if isinstance(entry, ValueError):
+        if isinstance(entry, Exception):
             continue
 
         entry: Keep

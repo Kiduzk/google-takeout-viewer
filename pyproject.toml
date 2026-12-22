@@ -37,6 +37,9 @@ dependencies = [
     "uvicorn[standard]>=0.24.0",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
 [project.urls]
 Repository = "https://github.com/Kiduzk/google-takeout-viewer"
 Issues = "https://github.com/Kiduzk/google-takeout-viewer/issues"
