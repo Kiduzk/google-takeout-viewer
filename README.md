@@ -54,6 +54,17 @@ I see two main ways to expand this project.
 
 Any contribution and feedback is welcome! I am hoping to create a comprehensive way to easily browse and view takeout files. 
 
+Run the tests with:
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## Releasing
+
+Change `version` in `pyproject.toml` in a pull request. When it is merged to `master`, GitHub Actions runs the checks, publishes to PyPI, and creates the tag and GitHub Release. Merges that leave the version alone publish nothing.
+
 ## Tech Stack
 - **Backend**: FastAPI + Peewee ORM + SQLite
 - **Frontend**: React + TypeScript + Vite

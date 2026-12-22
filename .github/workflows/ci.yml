@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call: # release.yml runs these same checks before publishing
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: pytest
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build frontend into the Python package
+        working-directory: src/frontend
+        run: |
+          npm ci
+          npm run build -- --outDir ../google_takeout_viewer/frontend_build --emptyOutDir
+      - name: Build and validate the package
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Install the wheel and check that the app loads
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          venv/bin/takeout-viewer --help
+          venv/bin/python -m uvicorn google_takeout_viewer.server:app --port 8000 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused \
+            http://127.0.0.1:8000/ > index.html
+          script=$(grep -o '/assets/[^"]*\.js' index.html)
+          curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:8000$script"
+          curl --fail --silent --show-error http://127.0.0.1:8000/youtube_history
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # One stable name for branch protection to require, whatever jobs exist above
+  checks-passed:
+    if: always()
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
