@@ -1,9 +1,12 @@
 export interface YoutubeVideo {
   id: number;
   title: string;
-  titleUrl: string;
+  titleUrl: string | null;
   time: string;
   details: string[];
+  channel: string | null;
+  /** Only searches have this. */
+  engine?: "YouTube" | "Google";
 }
 
 export interface YoutubeComment {
@@ -18,7 +21,7 @@ export interface YoutubeComment {
 export interface KeepListContent {
   textHtml: string;
   text: string;
-  isChecked: boolean;
+  checked: boolean;
 }
 
 export interface KeepAnnotation {
@@ -33,7 +36,8 @@ export interface KeepEntry {
   title: string;
   userEditedTimestampUsec: string;
   createdTimestampUsec: string;
-  listContent: KeepListContent[];
+  /** A JSON list of KeepListContent. */
+  listContent: string | null;
   textContent: string;
   textContentHtml: string;
   color: string;
@@ -43,7 +47,15 @@ export interface KeepEntry {
   isArchived: boolean;
 }
 
-export type Tab = "youtube-watch" | "youtube-search" | "comments" | "notes";
+/** Every item says which source it came from, so different kinds can share a list. */
+export type Item =
+  | ({ source: "youtube_history" | "youtube_search" | "other_activity" } & YoutubeVideo)
+  | ({ source: "youtube_comments" } & YoutubeComment)
+  | ({ source: "google_keep" } & KeepEntry);
+export type Source = Item["source"];
+export type Tab = "everything" | Source;
+
+export type NoteBox = "notes" | "archived" | "trash";
 
 export interface PaginationInfo {
   page: number;
@@ -52,7 +64,22 @@ export interface PaginationInfo {
   pages: number;
 }
 
-export interface ApiResponse {
-  data: [];
+export interface ListResult {
+  data: Item[];
   pagination: PaginationInfo;
+}
+
+export interface Summary {
+  sources: Record<
+    Tab,
+    {
+      total: number;
+      /** Counts by month, such as "2024-10". */
+      months: Record<string, number>;
+      /** Only notes have these. */
+      boxes?: Record<NoteBox, number>;
+    }
+  >;
+  has_data: boolean;
+  has_other_activity: boolean;
 }

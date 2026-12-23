@@ -40,9 +40,13 @@ Opens http://127.0.0.1:8000 with your data:
 ## Supported Data
 
 - YouTube watch history
-- YouTube search history  
+- YouTube search history
+- Google search history, if your export includes My Activity
 - YouTube comments
 - Google Keep notes
+- Other Google activity in your export, such as Chrome
+
+If you parsed your data with an older version, parse it again to see channel names. Entries you already have are not added twice.
 
 ## In the works / Future goals
 

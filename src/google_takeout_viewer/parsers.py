@@ -33,6 +33,7 @@ class YoutubeHistoryDatabase(Model):
     titleUrl = CharField(null=True)
     details = CharField(null=True)
     products = CharField(null=True)
+    channel = CharField(null=True)
 
     time = DateTimeField()
 
@@ -59,6 +60,39 @@ class KeepNotesDatabase(Model):
 
 
 db.create_tables([YoutubeCommentDatabase, YoutubeHistoryDatabase, KeepNotesDatabase])
+
+# Databases created by older versions have no channel column
+_history_table = YoutubeHistoryDatabase._meta.table_name
+if "channel" not in {column.name for column in db.get_columns(_history_table)}:
+    db.execute_sql(f'ALTER TABLE "{_history_table}" ADD COLUMN "channel" VARCHAR(255)')
+
+
+@db.func("checklist_text")
+def checklist_text(list_content):
+    """The words on a Keep checklist, so SQL can search them without the JSON around them"""
+    if not list_content:
+        return ""
+    return "\n".join(item["text"] or "" for item in json.loads(list_content))
+
+
+def channel_name(entry: Activity):
+    """The channel is the subtitle that links to a channel page, if there is one"""
+    for subtitle in entry.subtitles:
+        url = subtitle.url or ""
+        if "youtube.com/" in url and any(
+            part in url for part in ("/channel/", "/@", "/user/", "/c/")
+        ):
+            return subtitle.name.strip()
+    return None
+
+
+def remove_exact_copies(model, *fields):
+    """
+    Exports often overlap, and parsing both saves the shared entries twice.
+    Keeps the newest copy, since it can have details that older versions did not save.
+    """
+    newest = model.select(fn.MAX(model.id)).group_by(*fields)
+    model.delete().where(model.id.not_in(newest)).execute()
 
 
 def parse_youtube_comments(path):
@@ -102,6 +136,13 @@ def parse_youtube_comments(path):
             comments_data = []
 
     YoutubeCommentDatabase.insert_many(comments_data).execute()
+    remove_exact_copies(
+        YoutubeCommentDatabase,
+        YoutubeCommentDatabase.commentId,
+        YoutubeCommentDatabase.videoId,
+        YoutubeCommentDatabase.text,
+        YoutubeCommentDatabase.time,
+    )
 
 
 def parse_youtube_history(path):
@@ -136,6 +177,7 @@ def parse_youtube_history(path):
                 "titleUrl": entry.titleUrl,
                 "details": entry.details,
                 "products": entry.products,
+                "channel": channel_name(entry),
                 "time": entry.time,
             }
         )
@@ -146,6 +188,13 @@ def parse_youtube_history(path):
             history_data = []
 
     YoutubeHistoryDatabase.insert_many(history_data).execute()
+    remove_exact_copies(
+        YoutubeHistoryDatabase,
+        YoutubeHistoryDatabase.title,
+        YoutubeHistoryDatabase.titleUrl,
+        YoutubeHistoryDatabase.products,
+        YoutubeHistoryDatabase.time,
+    )
 
 
 def parse_keep(path):
@@ -207,3 +256,11 @@ def parse_keep(path):
             keep_data = []
 
     KeepNotesDatabase.insert_many(keep_data).execute()
+    remove_exact_copies(
+        KeepNotesDatabase,
+        KeepNotesDatabase.title,
+        KeepNotesDatabase.createdTime,
+        KeepNotesDatabase.updatedTime,
+        KeepNotesDatabase.textContent,
+        KeepNotesDatabase.listContent,
+    )

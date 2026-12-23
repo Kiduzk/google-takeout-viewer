@@ -1,130 +1,72 @@
 @import "tailwindcss";
-@tailwind utilities;
+
+/* Change the colors here. Everything else refers to them by name. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --hover: #191c22;
+  --line: #23262d;
+  --ink: #eceef2;
+  --muted: #9aa1ad;
+  --accent: #7db0ff;
+  --video: #ff6b6b;
+  --search: #6aa9ff;
+  --comment: #4fcf8b;
+  --note: #f2c84b;
+  --other: #b69cff;
+  --note-blend: 20%;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --hover: #f5f6f8;
+  --line: #e9eaee;
+  --ink: #14161a;
+  --muted: #636975;
+  --accent: #1d5fd1;
+  --video: #d92d2d;
+  --search: #1d5fd1;
+  --comment: #14804a;
+  --note: #946800;
+  --other: #6b4bd1;
+  --note-blend: 38%;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+  body {
+    @apply bg-bg text-ink font-sans;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
 
 @layer components {
-  /* Layout */
-  .container-layout {
-    @apply max-w-[1280px] mx-auto px-6 py-6;
+  .icon-button {
+    @apply grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink;
   }
-  
-  .content-container {
-    @apply max-w-[1280px] mx-auto px-6 py-8;
+  .link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-medium text-accent hover:underline;
   }
-  
-  .content-section {
-    @apply space-y-6;
-  }
-  
-  .tabs-container {
-    @apply flex flex-wrap gap-4 mb-8;
-  }
-  
-  .search-container {
-    @apply mb-8;
-  }
-  
-  .graph-container {
-    @apply flex justify-center mb-3;
-  }
-  
-  .notes-grid {
-    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8;
-  }
-
-  /* Backgrounds */
-  .app-bg-dark {
-    @apply min-h-screen bg-gradient-to-br from-gray-900 to-gray-800;
-  }
-  
-  .app-bg-light {
-    @apply min-h-screen bg-gradient-to-br from-gray-50 to-gray-100;
-  }
-
-  /* Header */
-  .app-header-dark {
-    @apply bg-gray-900 border-b border-gray-700 shadow-sm;
-  }
-  
-  .app-header-light {
-    @apply bg-white border-b border-gray-200 shadow-sm;
-  }
-  
-  .header-content {
-    @apply flex items-center justify-between;
-  }
-
-  /* Typography */
-  .heading-title-dark {
-    @apply text-3xl font-bold text-gray-100;
-  }
-  
-  .heading-title-light {
-    @apply text-3xl font-bold text-gray-900;
-  }
-  
-  .heading-subtitle-dark {
-    @apply mt-1 text-gray-400;
-  }
-  
-  .heading-subtitle-light {
-    @apply mt-1 text-gray-600;
-  }
-  
-  .status-text-dark {
-    @apply flex items-center gap-2 text-sm text-gray-400;
-  }
-  
-  .status-text-light {
-    @apply flex items-center gap-2 text-sm text-gray-600;
-  }
-
-  /* Buttons */
-  .tab-button {
-    @apply flex items-center gap-3 px-6 py-3 rounded-lg font-medium transition-all duration-200;
-  }
-  
-  .tab-button-active {
-    @apply bg-blue-600 text-white shadow-lg;
-  }
-  
-  .tab-button-inactive-dark {
-    @apply bg-gray-800 text-gray-300 hover:bg-gray-700;
-  }
-  
-  .tab-button-inactive-light {
-    @apply bg-gray-100 text-gray-700 hover:bg-gray-200;
-  }
-  
-  .tab-count {
-    @apply text-sm px-2 py-1 rounded-full;
-  }
-  
-  .tab-count-active {
-    @apply bg-blue-500;
-  }
-  
-  .tab-count-inactive-dark {
-    @apply bg-gray-700;
-  }
-  
-  .tab-count-inactive-light {
-    @apply bg-gray-300;
-  }
-  
-  .theme-toggle-dark {
-    @apply flex items-center gap-2 px-4 py-2 rounded-lg transition-colors bg-gray-800 hover:bg-gray-700 text-gray-300;
-  }
-  
-  .theme-toggle-light {
-    @apply flex items-center gap-2 px-4 py-2 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 text-gray-700;
-  }
-
-  /* Form Elements */
-  .select-dark {
-    @apply w-full p-3 rounded-lg border focus:outline-none bg-gray-800 border-gray-700 text-gray-100 hover:bg-gray-700;
-  }
-  
-  .select-light {
-    @apply w-full p-3 rounded-lg border focus:outline-none bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200;
+  .row {
+    @apply -mx-3 flex items-center gap-3.5 rounded-lg px-3 py-2 text-left;
   }
 }

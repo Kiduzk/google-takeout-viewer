@@ -16,6 +16,7 @@ def activity(title, details=()):
         titleUrl=None,
         details=list(details),
         products=["YouTube"],
+        subtitles=[],
         time=NOW,
     )
 
@@ -105,3 +106,24 @@ def test_ads_are_still_skipped(run):
         parsers.parse_youtube_history, parsers.YoutubeHistoryDatabase, "title", results
     )
     assert saved == ["video"]
+
+
+def test_channel_is_read_from_the_channel_link(run):
+    video = activity("video")
+    video.subtitles = [
+        SimpleNamespace(name="Watched at 7:43 AM", url=None),
+        SimpleNamespace(name="Slow Rails", url="https://www.youtube.com/channel/abc"),
+    ]
+    saved = run(
+        parsers.parse_youtube_history,
+        parsers.YoutubeHistoryDatabase,
+        "channel",
+        [video, activity("removed video")],
+    )
+    assert saved == ["Slow Rails", None]
+
+
+@pytest.mark.parametrize("parse, model, field, make", CASES)
+def test_overlapping_exports_are_saved_once(run, parse, model, field, make):
+    results = [make("first"), make("second"), make("first")]
+    assert sorted(run(parse, model, field, results)) == ["first", "second"]
