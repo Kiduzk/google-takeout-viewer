@@ -1,29 +1,26 @@
 import React from 'react';
 
 interface TabButtonProps {
-  id: string;
   label: string;
   icon: React.ElementType;
   count: number;
-  activeTab: string;
+  isActive: boolean;
   darkMode: boolean;
-  onClick: (id: string) => void;
+  onClick: () => void;
 }
 
 export const TabButton: React.FC<TabButtonProps> = ({
-  id,
   label,
   icon: Icon,
   count,
-  activeTab,
+  isActive,
   darkMode,
   onClick
 }) => {
-  const isActive = activeTab === id;
-  
   return (
     <button
-      onClick={() => onClick(id)}
+      onClick={onClick}
+      aria-current={isActive ? 'page' : undefined}
       className={`tab-button ${
         isActive
           ? 'tab-button-active'
@@ -43,7 +40,7 @@ export const TabButton: React.FC<TabButtonProps> = ({
               : 'tab-count-inactive-light'
         }`}
       >
-        {count}
+        {count.toLocaleString()}
       </span>
     </button>
   );

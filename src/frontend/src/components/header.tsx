@@ -31,6 +31,7 @@ export const Header = ({
 
           <button
             onClick={() => setDarkMode(!darkMode)}
+            aria-label={darkMode ? "Use light mode" : "Use dark mode"}
             className={darkMode ? "theme-toggle-dark" : "theme-toggle-light"}
           >
             {darkMode ? <Sun size={20} /> : <Moon size={20} />}

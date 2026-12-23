@@ -1,60 +1,32 @@
-import { Play, Search, MessageCircle, StickyNote } from "lucide-react";
+import { TABS } from "../tabs";
 import { TabButton } from "./tabButton";
-import type { Tab } from "../types";
+import type { Summary, Tab } from "../types";
 
 export const TabsSection = ({
   activeTab,
-  youtubeWatchTotalCount,
-  youtubeSearchTotalCount,
-  commentsTotalCount,
-  keepsTotalCount,
+  summary,
   darkMode,
   onTabChange,
 }: {
   activeTab: Tab;
-  youtubeWatchTotalCount: number;
-  youtubeSearchTotalCount: number;
-  commentsTotalCount: number;
-  keepsTotalCount: number;
+  summary?: Summary;
   darkMode: boolean;
-  onTabChange: (tabId: string) => void;
+  onTabChange: (tab: Tab) => void;
 }) => (
   <div className="tabs-container">
-    <TabButton
-      id="youtube-watch"
-      label="Watch History"
-      icon={Play}
-      count={youtubeWatchTotalCount}
-      activeTab={activeTab}
-      darkMode={darkMode}
-      onClick={onTabChange}
-    />
-    <TabButton
-      id="youtube-search"
-      label="Search History"
-      icon={Search}
-      count={youtubeSearchTotalCount}
-      activeTab={activeTab}
-      darkMode={darkMode}
-      onClick={onTabChange}
-    />
-    <TabButton
-      id="comments"
-      label="Comments"
-      icon={MessageCircle}
-      count={commentsTotalCount}
-      activeTab={activeTab}
-      darkMode={darkMode}
-      onClick={onTabChange}
-    />
-    <TabButton
-      id="notes"
-      label="Keep Notes"
-      icon={StickyNote}
-      count={keepsTotalCount}
-      activeTab={activeTab}
-      darkMode={darkMode}
-      onClick={onTabChange}
-    />
+    {TABS.filter(
+      // Most exports have only YouTube activity
+      ({ id }) => id !== "other" || summary?.has_other_activity || activeTab === "other",
+    ).map(({ id, label, icon, source }) => (
+      <TabButton
+        key={id}
+        label={label}
+        icon={icon}
+        count={summary?.sources[source].total ?? 0}
+        isActive={id === activeTab}
+        darkMode={darkMode}
+        onClick={() => onTabChange(id)}
+      />
+    ))}
   </div>
 );

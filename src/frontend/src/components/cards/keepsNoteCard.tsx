@@ -1,7 +1,33 @@
 import { useState, useEffect } from "react";
-import { formatDate } from "../../App";
-import { X } from "lucide-react";
+import { formatDate } from "../../format";
+import { Pin, X } from "lucide-react";
 import type { KeepEntry } from "../../types";
+
+// The colors a note can have in Keep. They are blended into the card color below.
+const KEEP_COLORS: Record<string, string> = {
+  RED: "#f28b82",
+  ORANGE: "#fbbc04",
+  YELLOW: "#fff475",
+  GREEN: "#a8e05f",
+  TEAL: "#3fe0c5",
+  BLUE: "#7fd3f7",
+  CERULEAN: "#6f9ff5",
+  PURPLE: "#b98af5",
+  PINK: "#f79ac8",
+  BROWN: "#c9a27c",
+  GRAY: "#a9b0b6",
+};
+
+const getColorStyle = (color: string, darkMode: boolean) => {
+  const keepColor = KEEP_COLORS[color];
+  if (!keepColor) return undefined;
+  const blend = (percent: number) =>
+    `color-mix(in oklab, ${keepColor} ${percent}%, ${darkMode ? "#1f2937" : "#ffffff"})`;
+  return {
+    backgroundColor: blend(darkMode ? 26 : 40),
+    borderColor: blend(darkMode ? 42 : 70),
+  };
+};
 
 export const KeepNoteCard = ({
   note,
@@ -10,6 +36,14 @@ export const KeepNoteCard = ({
   note: KeepEntry;
   darkMode: boolean;
 }) => {
+  const colorStyle = getColorStyle(note.color, darkMode);
+  const list: { checked: boolean; text: string }[] =
+    typeof note.listContent === "string"
+      ? JSON.parse(note.listContent)
+      : (note.listContent ?? []);
+  const preview =
+    note.textContent ||
+    list.map((item) => `${item.checked ? "☑" : "☐"} ${item.text}`).join("\n");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -45,6 +79,7 @@ export const KeepNoteCard = ({
     <>
       <div
         onClick={openModal}
+        style={colorStyle}
         className={`p-4 rounded-lg border shadow-sm cursor-pointer transition-all hover:shadow-md ${
           darkMode
             ? "bg-gray-800 border-gray-700 hover:bg-gray-750"
@@ -52,6 +87,13 @@ export const KeepNoteCard = ({
         }`}
       >
         <div className="space-y-2">
+          {note.isPinned && (
+            <Pin
+              size={16}
+              aria-label="Pinned"
+              className={`float-right ${darkMode ? "text-gray-200" : "text-gray-700"}`}
+            />
+          )}
           {note.title && (
             <h3
               className={`font-medium text-lg ${
@@ -61,18 +103,18 @@ export const KeepNoteCard = ({
               {note.title}
             </h3>
           )}
-          {note.textContent && (
+          {preview && (
             <p
-              className={`text-sm line-clamp-5 ${
+              className={`text-sm whitespace-pre-line line-clamp-5 ${
                 darkMode ? "text-gray-300" : "text-gray-600"
               }`}
             >
-              {note.textContent}
+              {preview}
             </p>
           )}
           <div
             className={`text-xs ${
-              darkMode ? "text-gray-400" : "text-gray-500"
+              darkMode ? "text-gray-300" : "text-gray-600"
             }`}
           >
             {formatDate(new Date(note.createdTimestampUsec).toISOString())}
@@ -100,6 +142,7 @@ export const KeepNoteCard = ({
                   ? "scale-110 opacity-0 translate-y-4"
                   : "scale-95 opacity-0 translate-y-4"
             } ${darkMode ? "bg-gray-800" : "bg-white"}`}
+            style={colorStyle}
             onClick={handleModalContentClick}
           >
             {/* Close button */}
@@ -136,7 +179,7 @@ export const KeepNoteCard = ({
                 </div>
               )}
 
-              {note.listContent && (
+              {list.length > 0 && (
                 <div className="mt-4">
                   <h3
                     className={`text-lg font-medium mb-2 ${
@@ -150,26 +193,18 @@ export const KeepNoteCard = ({
                       darkMode ? "text-gray-300" : "text-gray-600"
                     }`}
                   >
-                    {(typeof note.listContent === "string"
-                      ? JSON.parse(note.listContent)
-                      : note.listContent
-                    ).map(
-                      (
-                        item: { checked: boolean; text: string },
-                        index: number
-                      ) => (
-                        <li key={index} className="flex items-start gap-2">
-                          <span>{item.checked ? "☑" : "☐"}</span>
-                          <span>{item.text}</span>
-                        </li>
-                      )
-                    )}
+                    {list.map((item, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span>{item.checked ? "☑" : "☐"}</span>
+                        <span>{item.text}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               )}
               <div
                 className={`mt-6 text-sm ${
-                  darkMode ? "text-gray-400" : "text-gray-500"
+                  darkMode ? "text-gray-300" : "text-gray-600"
                 }`}
               >
                 Created:{" "}

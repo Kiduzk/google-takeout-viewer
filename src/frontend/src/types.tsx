@@ -1,9 +1,10 @@
 export interface YoutubeVideo {
   id: number;
   title: string;
-  titleUrl: string;
+  titleUrl: string | null;
   time: string;
   details: string[];
+  channel: string | null;
 }
 
 export interface YoutubeComment {
@@ -43,7 +44,16 @@ export interface KeepEntry {
   isArchived: boolean;
 }
 
-export type Tab = "youtube-watch" | "youtube-search" | "comments" | "notes";
+export interface TabData {
+  "youtube-watch": YoutubeVideo;
+  "youtube-search": YoutubeVideo;
+  comments: YoutubeComment;
+  notes: KeepEntry;
+  other: YoutubeVideo;
+}
+export type Tab = keyof TabData;
+
+export type NoteBox = "notes" | "archived" | "trash";
 
 export interface PaginationInfo {
   page: number;
@@ -52,7 +62,22 @@ export interface PaginationInfo {
   pages: number;
 }
 
-export interface ApiResponse {
-  data: [];
+export interface ApiResponse<T> {
+  data: T[];
   pagination: PaginationInfo;
+}
+export type Results = { [T in Tab]?: ApiResponse<TabData[T]> };
+
+export interface Summary {
+  sources: Record<
+    string,
+    {
+      total: number;
+      /** Counts by month, such as "2024-10". Notes have boxes instead. */
+      months?: Record<string, number>;
+      boxes?: Record<NoteBox, number>;
+    }
+  >;
+  has_data: boolean;
+  has_other_activity: boolean;
 }

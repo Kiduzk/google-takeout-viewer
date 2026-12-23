@@ -1,5 +1,5 @@
 import type { YoutubeComment } from "../../types";
-import { formatDate } from "../../App";
+import { formatTime } from "../../format";
 import { MessageCircle } from "lucide-react";
 
 export const CommentCard = ({
@@ -39,7 +39,7 @@ export const CommentCard = ({
               darkMode ? "text-gray-500" : "text-gray-500"
             }`}
           >
-            {formatDate(comment.time)}
+            {formatTime(comment.time)}
           </span>
           <a
             href={`https://www.youtube.com/watch?v=${comment.videoId}&lc=${comment.commentId}`}

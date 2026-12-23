@@ -43,6 +43,9 @@ Opens http://127.0.0.1:8000 with your data:
 - YouTube search history  
 - YouTube comments
 - Google Keep notes
+- Other Google activity in your export, such as Chrome
+
+If you parsed your data with an older version, parse it again to see channel names. Entries you already have are not added twice.
 
 ## In the works / Future goals
 

@@ -4,31 +4,16 @@ import { Search } from "lucide-react";
 type SearchBarProps = {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  activeTab: string;
+  placeholder: string;
   darkMode: boolean;
 };
 
 export const SearchBar = ({
   searchQuery,
   setSearchQuery,
-  activeTab,
+  placeholder,
   darkMode,
 }: SearchBarProps) => {
-  const getPlaceholderForActiveTab = () => {
-    switch (activeTab) {
-      case "youtube-watch":
-        return "Search through YouTube watch history...";
-      case "youtube-search":
-        return "Search through YouTube search history...";
-      case "comments":
-        return "Search through YouTube comments...";
-      case "notes":
-        return "Search through Google Keep notes...";
-      default:
-        return "Search...";
-    }
-  };
-
   return (
     <div className="relative">
       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -43,7 +28,8 @@ export const SearchBar = ({
             ? "bg-gray-800 border-gray-700 text-gray-100 focus:ring-blue-500"
             : "bg-white border-gray-200 text-gray-900 focus:ring-blue-400"
         } border`}
-        placeholder={getPlaceholderForActiveTab()}
+        placeholder={placeholder}
+        aria-label={placeholder}
       />
     </div>
   );

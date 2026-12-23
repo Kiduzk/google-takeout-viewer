@@ -1,0 +1,110 @@
+import json
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from google_takeout_viewer.parsers import (
+    KeepNotesDatabase,
+    YoutubeCommentDatabase,
+    YoutubeHistoryDatabase,
+)
+from google_takeout_viewer.server import app
+
+client = TestClient(app)
+WATCH = "https://www.youtube.com/watch?v=a"
+NOON = datetime(2024, 5, 15, 12, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def empty_database():
+    for model in (YoutubeHistoryDatabase, YoutubeCommentDatabase, KeepNotesDatabase):
+        model.delete().execute()
+
+
+def history(title, url=WATCH, products="['YouTube']", time=NOON, channel=None):
+    YoutubeHistoryDatabase.create(
+        entryId=0, title=title, titleUrl=url, products=products, time=time, channel=channel
+    )
+
+
+def note(title, updated=NOON, items=None, **fields):
+    flags = {"isTrashed": False, "isPinned": False, "isArchived": False}
+    KeepNotesDatabase.create(
+        entryId=0,
+        title=title,
+        createdTime=NOON,
+        updatedTime=updated,
+        listContent=json.dumps([{"text": i, "checked": False} for i in items or []]),
+        color="DEFAULT",
+        annotations="[]",
+        **{**flags, **fields},
+    )
+
+
+def titles(path, **params):
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    return [row["title"] for row in response.json()["data"]]
+
+
+def test_history_is_split_by_kind():
+    history("Watched A")
+    history("Watched a removed video", url=None)
+    history("Watched no product", products="[]")
+    history("Searched for B", url="https://www.youtube.com/results?search_query=B")
+    history("Visited a video page", products="['Chrome']")
+    history("Searched for C", url="https://www.google.com/search?q=C", products="['Search']")
+    history("Subscribed to D", url="https://www.youtube.com/channel/D")
+    assert set(titles("/youtube_history")) == {
+        "Watched A",
+        "Watched a removed video",
+        "Watched no product",
+    }
+    assert titles("/youtube_search") == ["Searched for B"]
+    assert set(titles("/other_activity")) == {
+        "Visited a video page",
+        "Searched for C",
+        "Subscribed to D",
+    }
+
+
+def test_search_finds_channels():
+    history("Watched A", channel="Slow Rails")
+    history("Watched B")
+    assert titles("/youtube_history", search="rails") == ["Watched A"]
+
+
+def test_month_filter_matches_the_summary():
+    history("Watched May")
+    history("Watched June", time=datetime(2024, 6, 15, 12, tzinfo=timezone.utc))
+    summary = client.get("/summary").json()["sources"]["youtube_history"]
+    assert summary == {"total": 2, "months": {"2024-05": 1, "2024-06": 1}}
+    assert titles("/youtube_history", month="2024-05") == ["Watched May"]
+
+
+def test_checklists_are_searched_without_their_json():
+    note("Shopping", items=["Berbere", "Café filters"])
+    assert titles("/google_keep", search="berbere") == ["Shopping"]
+    assert titles("/google_keep", search="Café") == ["Shopping"]
+    assert titles("/google_keep", search="checked") == []
+
+
+def test_notes_are_split_into_boxes_with_pinned_first():
+    note("newest", updated=datetime(2024, 6, 1, tzinfo=timezone.utc))
+    note("pinned", isPinned=True)
+    note("archived", isArchived=True)
+    note("trashed", isTrashed=True, isArchived=True)
+    assert titles("/google_keep") == ["pinned", "newest"]
+    assert titles("/google_keep", box="archived") == ["archived"]
+    assert titles("/google_keep", box="trash") == ["trashed"]
+    summary = client.get("/summary").json()["sources"]["google_keep"]
+    assert summary == {"total": 2, "boxes": {"notes": 2, "archived": 1, "trash": 1}}
+
+
+def test_summary_tells_no_data_from_no_matches():
+    assert client.get("/summary").json()["has_data"] is False
+    history("Watched A")
+    summary = client.get("/summary", params={"search": "zzz"}).json()
+    assert summary["has_data"] is True
+    assert summary["sources"]["youtube_history"]["total"] == 0
