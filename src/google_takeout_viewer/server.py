@@ -3,14 +3,12 @@ import os
 from typing import Union
 from pathlib import Path
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from time import time
 from google_takeout_viewer.parsers import YoutubeCommentDatabase, YoutubeHistoryDatabase, KeepNotesDatabase
 
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"])
 
 
 def paginate(query, page: int = 1, per_page: int = 50):
