@@ -5,6 +5,8 @@ export interface YoutubeVideo {
   time: string;
   details: string[];
   channel: string | null;
+  /** Only searches have this. */
+  engine?: "YouTube" | "Google";
 }
 
 export interface YoutubeComment {

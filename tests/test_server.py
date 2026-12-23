@@ -55,16 +55,23 @@ def test_history_is_split_by_kind():
     history("Searched for B", url="https://www.youtube.com/results?search_query=B")
     history("Visited a video page", products="['Chrome']")
     history("Searched for C", url="https://www.google.com/search?q=C", products="['Search']")
+    history("Visited a search result", url="https://example.com", products="['Search']")
+    history("Searched for a cafe", url="https://www.google.com/maps", products="['Maps']")
     history("Subscribed to D", url="https://www.youtube.com/channel/D")
     assert set(titles("/youtube_history")) == {
         "Watched A",
         "Watched a removed video",
         "Watched no product",
     }
-    assert titles("/youtube_search") == ["Searched for B"]
+    searches = client.get("/youtube_search").json()["data"]
+    assert {(row["title"], row["engine"]) for row in searches} == {
+        ("Searched for B", "YouTube"),
+        ("Searched for C", "Google"),
+    }
     assert set(titles("/other_activity")) == {
         "Visited a video page",
-        "Searched for C",
+        "Visited a search result",
+        "Searched for a cafe",
         "Subscribed to D",
     }
 

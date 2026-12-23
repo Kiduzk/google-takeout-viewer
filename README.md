@@ -40,7 +40,8 @@ Opens http://127.0.0.1:8000 with your data:
 ## Supported Data
 
 - YouTube watch history
-- YouTube search history  
+- YouTube search history
+- Google search history, if your export includes My Activity
 - YouTube comments
 - Google Keep notes
 - Other Google activity in your export, such as Chrome

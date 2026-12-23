@@ -6,7 +6,7 @@ import type { Item, KeepEntry, Source } from "../types";
 export interface RowData {
   source: Source;
   title: string;
-  /** A second, quieter line, such as the channel. */
+  /** A second, quieter line, such as the channel or the search engine. */
   detail: string | null;
   time: string;
   url: string | null;
@@ -47,7 +47,7 @@ export const toRow = (item: Item): RowData => {
   return {
     source,
     title: hasPrefix ? item.title.slice(prefix.length) : item.title,
-    detail: item.channel,
+    detail: item.engine ?? item.channel,
     time: item.time,
     url: item.titleUrl,
   };

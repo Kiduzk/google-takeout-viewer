@@ -42,10 +42,16 @@ _is_youtube = (
     | History.products.is_null()
     | (History.products == "[]")
 )
-_is_search = _is_youtube & (
+_is_youtube_search = _is_youtube & (
     fn.COALESCE(History.titleUrl, "").contains("youtube.com/results")
     | History.title.startswith("Searched")
 )
+# Google's product is named "Search". It also lists visited results, which are not searches.
+_is_google_search = History.products.contains("Search") & (
+    fn.COALESCE(History.titleUrl, "").contains("google.com/search")
+    | History.title.startswith("Searched")
+)
+_is_search = _is_youtube_search | fn.COALESCE(_is_google_search, False)
 _is_watch = (
     _is_youtube
     & ~_is_search
@@ -137,6 +143,13 @@ def format_history(entry):
     }
 
 
+def format_search(entry):
+    is_google = "Search" in (entry.products or "") or "google.com/search" in (
+        entry.titleUrl or ""
+    )
+    return {**format_history(entry), "engine": "Google" if is_google else "YouTube"}
+
+
 def format_comment(comment):
     return {
         "id": comment.entryId,
@@ -165,7 +178,13 @@ def format_note(entry):
     }
 
 
-FORMATS = {History: format_history, Comments: format_comment, Notes: format_note}
+FORMATS = {
+    "youtube_history": format_history,
+    "youtube_search": format_search,
+    "other_activity": format_history,
+    "youtube_comments": format_comment,
+    "google_keep": format_note,
+}
 
 
 def respond(result, format_entry):
@@ -210,7 +229,7 @@ def read_everything(params: Params):
         model = SOURCES[source].model
         ids = [item["row_id"] for item in result["entries"] if item["source"] == source]
         for row in model.select().where(model.id.in_(ids)):
-            rows[source, row.id] = {"source": source, **FORMATS[model](row)}
+            rows[source, row.id] = {"source": source, **FORMATS[source](row)}
     return {
         "data": [rows[item["source"], item["row_id"]] for item in result["entries"]],
         "pagination": result["pagination"],
@@ -225,13 +244,13 @@ def read_youtube_history(params: Params):
 
 @app.get("/youtube_search")
 def read_youtube_search(params: Params):
-    """Get YouTube search history (searches performed)"""
-    return respond(params.run("youtube_search"), format_history)
+    """Get YouTube and Google searches. Each one says which engine it was made on."""
+    return respond(params.run("youtube_search"), format_search)
 
 
 @app.get("/other_activity")
 def read_other_activity(params: Params):
-    """Get activity that is not a watched video or a YouTube search, such as from Chrome"""
+    """Get activity that is not a watched video or a search, such as from Chrome"""
     return respond(params.run("other_activity"), format_history)
 
 
