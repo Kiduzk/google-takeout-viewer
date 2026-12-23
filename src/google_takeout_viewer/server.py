@@ -1,3 +1,4 @@
+from collections import Counter
 from functools import reduce
 from operator import or_
 from typing import Annotated, Literal, Union
@@ -5,7 +6,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from peewee import fn
+from peewee import SQL, Value, fn
 from google_takeout_viewer.parsers import YoutubeCommentDatabase, YoutubeHistoryDatabase, KeepNotesDatabase
 
 
@@ -123,22 +124,95 @@ class ListParams:
 Params = Annotated[ListParams, Depends()]
 
 
-def history_response(source: str, params: ListParams):
-    result = params.run(source)
+def format_history(entry):
     return {
-        "data": [
-            {
-                "id": entry.entryId,
-                "title": entry.title,
-                "time": entry.time,
-                "description": entry.description,
-                "titleUrl": entry.titleUrl,
-                "details": entry.details,
-                "products": entry.products,
-                "channel": entry.channel,
-            }
-            for entry in result["entries"]
-        ],
+        "id": entry.entryId,
+        "title": entry.title,
+        "time": entry.time,
+        "description": entry.description,
+        "titleUrl": entry.titleUrl,
+        "details": entry.details,
+        "products": entry.products,
+        "channel": entry.channel,
+    }
+
+
+def format_comment(comment):
+    return {
+        "id": comment.entryId,
+        "videoId": comment.videoId,
+        "channelId": comment.channelId,
+        "commentId": comment.commentId,
+        "text": comment.text,
+        "time": comment.time,
+    }
+
+
+def format_note(entry):
+    return {
+        "id": entry.entryId,
+        "title": entry.title,
+        "userEditedTimestampUsec": entry.updatedTime,
+        "createdTimestampUsec": entry.createdTime,
+        "listContent": entry.listContent,
+        "textContent": entry.textContent,
+        "textContentHtml": entry.textContentHtml,
+        "color": entry.color,
+        "annotations": entry.annotations,
+        "isTrashed": entry.isTrashed,
+        "isPinned": entry.isPinned,
+        "isArchived": entry.isArchived,
+    }
+
+
+FORMATS = {History: format_history, Comments: format_comment, Notes: format_note}
+
+
+def respond(result, format_entry):
+    return {
+        "data": [format_entry(entry) for entry in result["entries"]],
+        "pagination": result["pagination"],
+    }
+
+
+def everything_in(source: str, search: str):
+    """A source's part of the mixed list, and the time that places it there"""
+    query = find(source, search)
+    if query.model is Notes:
+        return query.where(NOTE_BOXES["notes"]), Notes.createdTime
+    return query, query.model.time
+
+
+@app.get("/everything")
+def read_everything(params: Params):
+    """Every source in one list by time. Each item has a source, and its usual fields."""
+    parts = []
+    for source in SOURCES:
+        query, time = everything_in(source, params.search)
+        if params.month:
+            query = query.where(month_of(time) == params.month)
+        parts.append(
+            query.select(
+                Value(source).alias("source"),
+                query.model.id.alias("row_id"),
+                time.alias("at"),
+            )
+        )
+    direction = "ASC" if params.sort == "oldest" else "DESC"
+    mixed = reduce(lambda left, right: left.union_all(right), parts).order_by(
+        SQL(f"at {direction}, source, row_id {direction}")
+    )
+    result = paginate(mixed.dicts(), params.page, params.per_page)
+
+    # The page only has ids so far. Load the full rows, one query for each source.
+    rows = {}
+    for source in {item["source"] for item in result["entries"]}:
+        model = SOURCES[source].model
+        ids = [item["row_id"] for item in result["entries"] if item["source"] == source]
+        for row in model.select().where(model.id.in_(ids)):
+            rows[source, row.id] = {"source": source, **FORMATS[model](row)}
+    return {
+        "data": [rows[item["source"], item["row_id"]] for item in result["entries"]],
         "pagination": result["pagination"],
     }
 
@@ -146,39 +220,25 @@ def history_response(source: str, params: ListParams):
 @app.get("/youtube_history")
 def read_youtube_history(params: Params):
     """Get YouTube watch history (videos watched, not searches)"""
-    return history_response("youtube_history", params)
+    return respond(params.run("youtube_history"), format_history)
 
 
 @app.get("/youtube_search")
 def read_youtube_search(params: Params):
     """Get YouTube search history (searches performed)"""
-    return history_response("youtube_search", params)
+    return respond(params.run("youtube_search"), format_history)
 
 
 @app.get("/other_activity")
 def read_other_activity(params: Params):
     """Get activity that is not a watched video or a YouTube search, such as from Chrome"""
-    return history_response("other_activity", params)
+    return respond(params.run("other_activity"), format_history)
 
 
 @app.get("/youtube_comments")
 def read_youtube_comments(params: Params):
     """Get YouTube comments with pagination"""
-    result = params.run("youtube_comments")
-    return {
-        "data": [
-            {
-                "id": comment.entryId,
-                "videoId": comment.videoId,
-                "channelId": comment.channelId,
-                "commentId": comment.commentId,
-                "text": comment.text,
-                "time": comment.time,
-            }
-            for comment in result["entries"]
-        ],
-        "pagination": result["pagination"],
-    }
+    return respond(params.run("youtube_comments"), format_comment)
 
 
 @app.get("/google_keep")
@@ -193,50 +253,34 @@ def read_keep(params: Params, box: NoteBox = "notes"):
             params.ordered(Notes.id),
         )
     )
-    result = paginate(query, params.page, params.per_page)
+    return respond(paginate(query, params.page, params.per_page), format_note)
+
+
+def count_months(months):
     return {
-        "data": [
-            {
-                "id": entry.entryId,
-                "title": entry.title,
-                "userEditedTimestampUsec": entry.updatedTime,
-                "createdTimestampUsec": entry.createdTime,
-                "listContent": entry.listContent,
-                "textContent": entry.textContent,
-                "textContentHtml": entry.textContentHtml,
-                "color": entry.color,
-                "annotations": entry.annotations,
-                "isTrashed": entry.isTrashed,
-                "isPinned": entry.isPinned,
-                "isArchived": entry.isArchived,
-            }
-            for entry in result["entries"]
-        ],
-        "pagination": result["pagination"],
+        "total": sum(months.values()),
+        "months": {name: months[name] for name in sorted(filter(None, months))},
     }
 
 
 @app.get("/summary")
 def read_summary(search: str = ""):
-    """How many matches each source has, by month, or by box for notes"""
+    """How many matches each source has, by month. Notes are also counted by box."""
     sources = {}
+    all_months = Counter()
     for source in SOURCES:
-        query = find(source, search)
+        query, time = everything_in(source, search)
+        month = month_of(time)
+        rows = query.select(month, fn.COUNT()).group_by(month).tuples()
+        months = Counter(dict(rows))
+        all_months += months
+        sources[source] = count_months(months)
         if query.model is Notes:
-            sources[source] = {
-                "total": query.where(NOTE_BOXES["notes"]).count(),
-                "boxes": {
-                    box: query.where(rule).count() for box, rule in NOTE_BOXES.items()
-                },
+            matches = find(source, search)
+            sources[source]["boxes"] = {
+                box: matches.where(rule).count() for box, rule in NOTE_BOXES.items()
             }
-            continue
-        month = month_of(query.model.time)
-        rows = query.select(month, fn.COUNT()).group_by(month).order_by(month).tuples()
-        months = dict(rows)
-        sources[source] = {
-            "total": sum(months.values()),
-            "months": {name: count for name, count in months.items() if name},
-        }
+    sources["everything"] = count_months(all_months)
 
     return {
         "sources": sources,

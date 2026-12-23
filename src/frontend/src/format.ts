@@ -36,6 +36,6 @@ export const MONTHS = [
   "December",
 ];
 
-/** Turns "2024-10" into "October 2024". */
+/** Turns "2024-10" into "Oct 2024". */
 export const formatMonth = (month: string) =>
-  `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+  `${MONTHS[Number(month.slice(5)) - 1].slice(0, 3)} ${month.slice(0, 4)}`;

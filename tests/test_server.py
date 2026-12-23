@@ -99,7 +99,8 @@ def test_notes_are_split_into_boxes_with_pinned_first():
     assert titles("/google_keep", box="archived") == ["archived"]
     assert titles("/google_keep", box="trash") == ["trashed"]
     summary = client.get("/summary").json()["sources"]["google_keep"]
-    assert summary == {"total": 2, "boxes": {"notes": 2, "archived": 1, "trash": 1}}
+    assert summary["total"] == 2
+    assert summary["boxes"] == {"notes": 2, "archived": 1, "trash": 1}
 
 
 def test_summary_tells_no_data_from_no_matches():
@@ -108,3 +109,52 @@ def test_summary_tells_no_data_from_no_matches():
     summary = client.get("/summary", params={"search": "zzz"}).json()
     assert summary["has_data"] is True
     assert summary["sources"]["youtube_history"]["total"] == 0
+
+
+def everything(**params):
+    response = client.get("/everything", params=params)
+    assert response.status_code == 200, response.text
+    return [
+        (row["source"], row.get("title") or row.get("text"))
+        for row in response.json()["data"]
+    ]
+
+
+@pytest.fixture
+def one_of_each():
+    def at(day):
+        return datetime(2024, 5, day, 12, tzinfo=timezone.utc)
+
+    history("Watched train", time=at(1))
+    history("Searched for train", url="https://www.youtube.com/results?q=t", time=at(2))
+    YoutubeCommentDatabase.create(
+        entryId=0, videoId="v", channelId="c", commentId="i", text="Nice train", time=at(3)
+    )
+    # Placed by the day it was created, which is the date the UI shows
+    note("Train trip", updated=datetime(2024, 7, 1, tzinfo=timezone.utc))
+    note("Old train", isTrashed=True)
+    history("Visited trains", url="https://example.com", products="['Chrome']", time=at(20))
+
+
+ALL = [
+    ("other_activity", "Visited trains"),
+    ("google_keep", "Train trip"),
+    ("youtube_comments", "Nice train"),
+    ("youtube_search", "Searched for train"),
+    ("youtube_history", "Watched train"),
+]
+
+
+def test_everything_is_mixed_by_time(one_of_each):
+    assert everything() == ALL
+    assert everything(sort="oldest") == ALL[::-1]
+    assert everything(search="trip") == [("google_keep", "Train trip")]
+
+
+def test_everything_has_pages_and_months(one_of_each):
+    pages = [everything(per_page=2, page=page) for page in (1, 2, 3)]
+    assert sum(pages, []) == ALL
+    assert everything(month="2024-05") == ALL
+    assert everything(month="2024-07") == []
+    summary = client.get("/summary").json()["sources"]["everything"]
+    assert summary == {"total": 5, "months": {"2024-05": 5}}

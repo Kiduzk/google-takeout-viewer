@@ -1,28 +1,31 @@
 import { NOTE_BOXES } from "../tabs";
 import type { NoteBox } from "../types";
-import { Chip } from "./chip";
 
 export const NoteBoxes = ({
   counts,
   selected,
-  darkMode,
   onSelect,
 }: {
   counts: Record<NoteBox, number>;
   selected: NoteBox;
-  darkMode: boolean;
   onSelect: (box: NoteBox) => void;
-}) => (
-  <div className="flex flex-wrap gap-2">
-    {NOTE_BOXES.map(({ id, label }) => (
-      <Chip
-        key={id}
-        isActive={id === selected}
-        darkMode={darkMode}
-        onClick={() => onSelect(id)}
-      >
-        {label} {counts[id].toLocaleString()}
-      </Chip>
-    ))}
-  </div>
-);
+}) => {
+  // With only ordinary notes there is nothing to choose
+  if (selected === "notes" && !counts.archived && !counts.trash) return null;
+  return (
+    <div className="flex flex-wrap gap-x-5 pt-3">
+      {NOTE_BOXES.map(({ id, label }) => (
+        <button
+          key={id}
+          onClick={() => onSelect(id)}
+          aria-pressed={id === selected}
+          className={`min-h-11 ${
+            id === selected ? "font-semibold" : "font-medium text-muted hover:text-ink"
+          }`}
+        >
+          {label} <span className="font-normal text-muted">{counts[id].toLocaleString()}</span>
+        </button>
+      ))}
+    </div>
+  );
+};

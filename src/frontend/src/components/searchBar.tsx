@@ -1,36 +1,21 @@
-// Search bar component
 import { Search } from "lucide-react";
 
-type SearchBarProps = {
-  searchQuery: string;
-  setSearchQuery: (query: string) => void;
-  placeholder: string;
-  darkMode: boolean;
-};
-
 export const SearchBar = ({
-  searchQuery,
-  setSearchQuery,
-  placeholder,
-  darkMode,
-}: SearchBarProps) => {
-  return (
-    <div className="relative">
-      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <Search className={darkMode ? "text-gray-400" : "text-gray-500"} />
-      </div>
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        className={`w-full pl-10 pr-4 py-3 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 ${
-          darkMode
-            ? "bg-gray-800 border-gray-700 text-gray-100 focus:ring-blue-500"
-            : "bg-white border-gray-200 text-gray-900 focus:ring-blue-400"
-        } border`}
-        placeholder={placeholder}
-        aria-label={placeholder}
-      />
-    </div>
-  );
-};
+  search,
+  onChange,
+}: {
+  search: string;
+  onChange: (search: string) => void;
+}) => (
+  <label className="flex min-w-0 flex-1 items-center gap-3">
+    <Search size={18} className="shrink-0 text-muted" aria-hidden="true" />
+    <input
+      type="search"
+      value={search}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Search"
+      aria-label="Search"
+      className="min-h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
+    />
+  </label>
+);

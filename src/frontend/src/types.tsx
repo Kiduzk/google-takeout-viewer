@@ -19,7 +19,7 @@ export interface YoutubeComment {
 export interface KeepListContent {
   textHtml: string;
   text: string;
-  isChecked: boolean;
+  checked: boolean;
 }
 
 export interface KeepAnnotation {
@@ -34,7 +34,8 @@ export interface KeepEntry {
   title: string;
   userEditedTimestampUsec: string;
   createdTimestampUsec: string;
-  listContent: KeepListContent[];
+  /** A JSON list of KeepListContent. */
+  listContent: string | null;
   textContent: string;
   textContentHtml: string;
   color: string;
@@ -44,14 +45,13 @@ export interface KeepEntry {
   isArchived: boolean;
 }
 
-export interface TabData {
-  "youtube-watch": YoutubeVideo;
-  "youtube-search": YoutubeVideo;
-  comments: YoutubeComment;
-  notes: KeepEntry;
-  other: YoutubeVideo;
-}
-export type Tab = keyof TabData;
+/** Every item says which source it came from, so different kinds can share a list. */
+export type Item =
+  | ({ source: "youtube_history" | "youtube_search" | "other_activity" } & YoutubeVideo)
+  | ({ source: "youtube_comments" } & YoutubeComment)
+  | ({ source: "google_keep" } & KeepEntry);
+export type Source = Item["source"];
+export type Tab = "everything" | Source;
 
 export type NoteBox = "notes" | "archived" | "trash";
 
@@ -62,19 +62,19 @@ export interface PaginationInfo {
   pages: number;
 }
 
-export interface ApiResponse<T> {
-  data: T[];
+export interface ListResult {
+  data: Item[];
   pagination: PaginationInfo;
 }
-export type Results = { [T in Tab]?: ApiResponse<TabData[T]> };
 
 export interface Summary {
   sources: Record<
-    string,
+    Tab,
     {
       total: number;
-      /** Counts by month, such as "2024-10". Notes have boxes instead. */
-      months?: Record<string, number>;
+      /** Counts by month, such as "2024-10". */
+      months: Record<string, number>;
+      /** Only notes have these. */
       boxes?: Record<NoteBox, number>;
     }
   >;
