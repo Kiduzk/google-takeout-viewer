@@ -32,14 +32,12 @@ const groupByDay = (items: Item[]) => {
 export const ItemList = ({
   items,
   asCards,
-  pictures,
   failed,
   onOpenNote,
   onLoadMore,
 }: {
   items?: Item[];
   asCards: boolean;
-  pictures: boolean;
   failed: boolean;
   onOpenNote: (note: KeepEntry) => void;
   onLoadMore: () => void;
@@ -81,7 +79,7 @@ export const ItemList = ({
           <section key={day} className="pt-7">
             <h2 className="pb-1 text-[15px] font-semibold">{day}</h2>
             {rows.map((row, index) => (
-              <Row key={index} row={row} pictures={pictures} onOpenNote={onOpenNote} />
+              <Row key={index} row={row} onOpenNote={onOpenNote} />
             ))}
           </section>
         ))

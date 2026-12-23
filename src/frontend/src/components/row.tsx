@@ -2,7 +2,6 @@ import { formatTime } from "../format";
 import { getNoteText } from "../notes";
 import { KINDS } from "../tabs";
 import type { Item, KeepEntry, Source } from "../types";
-import { VideoPicture } from "./videoPicture";
 
 export interface RowData {
   source: Source;
@@ -54,16 +53,14 @@ export const toRow = (item: Item): RowData => {
   };
 };
 
-const Symbol = ({ source, wide }: { source: Source; wide: boolean }) => {
+const Symbol = ({ source }: { source: Source }) => {
   const { icon: Icon, color, label } = KINDS[source];
   return (
     <span
       role="img"
       aria-label={label}
       style={{ color, background: `color-mix(in oklab, ${color} 24%, var(--bg))` }}
-      className={`grid shrink-0 place-items-center rounded-[10px] ${
-        wide ? "h-11 w-20 sm:w-26" : "size-9.5"
-      }`}
+      className="grid size-9.5 shrink-0 place-items-center rounded-[10px]"
     >
       <Icon size={18} aria-hidden="true" />
     </span>
@@ -73,22 +70,15 @@ const Symbol = ({ source, wide }: { source: Source; wide: boolean }) => {
 /** A video, search, comment, note or other activity. Clicking it opens it. */
 export const Row = ({
   row,
-  pictures,
   onOpenNote,
 }: {
   row: RowData & { repeats: number };
-  pictures: boolean;
   onOpenNote: (note: KeepEntry) => void;
 }) => {
   const { source, title, detail, time, url, note, repeats } = row;
-  const symbol = <Symbol source={source} wide={pictures} />;
   const content = (
     <>
-      {pictures && source === "youtube_history" ? (
-        <VideoPicture key={url} url={url} fallback={symbol} />
-      ) : (
-        symbol
-      )}
+      <Symbol source={source} />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium wrap-anywhere">{title}</span>
         {detail && <span className="line-clamp-1 text-sm text-muted">{detail}</span>}

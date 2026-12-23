@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "./App.css";
 import { useEffect, useState } from "react";
-import { Image, ImageOff, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
 import { DatePicker } from "./components/datePicker";
 import { ItemList } from "./components/itemList";
@@ -18,8 +18,6 @@ import { useView } from "./useView";
 
 const GoogleTakeoutViewer = () => {
   const [darkMode, setDarkMode] = useSetting("dark-mode", true);
-  // Off at first, since loading a picture tells YouTube which video is on screen
-  const [pictures, setPictures] = useSetting("video-pictures", false);
   const [openNote, setOpenNote] = useState<KeepEntry>();
   const [view, change] = useView();
   const { items, summary, failed, loadMore } = useTakeout(view);
@@ -32,9 +30,6 @@ const GoogleTakeoutViewer = () => {
   if (summary && !summary.has_data) return <Welcome />;
 
   const themeLabel = darkMode ? "Use light mode" : "Use dark mode";
-  const pictureLabel = pictures
-    ? "Hide video pictures"
-    : "Show video pictures (loads them from YouTube)";
   const isNotes = tab === "google_keep";
   const boxes = summary?.sources.google_keep.boxes;
 
@@ -44,14 +39,6 @@ const GoogleTakeoutViewer = () => {
       <header className="sticky top-0 z-10 bg-bg pt-4">
         <div className="flex items-center">
           <Tabs activeTab={tab} summary={summary} onChange={(tab) => change({ tab })} />
-          <button
-            onClick={() => setPictures(!pictures)}
-            aria-label={pictureLabel}
-            title={pictureLabel}
-            className="icon-button"
-          >
-            {pictures ? <Image size={19} /> : <ImageOff size={19} />}
-          </button>
           <button
             onClick={() => setDarkMode(!darkMode)}
             aria-label={themeLabel}
@@ -86,7 +73,6 @@ const GoogleTakeoutViewer = () => {
         <ItemList
           items={items}
           asCards={isNotes}
-          pictures={pictures}
           failed={failed}
           onOpenNote={setOpenNote}
           onLoadMore={loadMore}
